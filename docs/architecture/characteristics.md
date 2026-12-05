@@ -67,7 +67,7 @@ The document follows the four steps of the analysis:
 
 **Tactic that changes the structure.** Stateless backend instances behind an autoscaling group; WebSocket fan-out through Redis pub/sub so any instance can serve any client; queues absorb bursts of background work. At higher scale, partitioning by city and separate services that scale on their own axis (connections, searches, payments).
 
-**What changes on the diagrams.** "N instances" with an autoscaling rule on the deployment diagram; at the next level, the ideal C2 with separate real-time and matching services.
+**What changes on the diagrams.** "N instances" with an autoscaling rule on the deployment diagram; at the next level, the ideal C2 with separate real-time and dispatch services.
 
 ### AC-5 Data integrity
 
@@ -83,7 +83,7 @@ The document follows the four steps of the analysis:
 
 **Tactic that changes the structure.** Card data stays with the provider (tokens only); the payment component in a **separate network zone** with its own secrets; a web application firewall in front of the load balancer; databases in private subnets; a secrets manager; the admin panel behind SSO with two-factor authentication; an append-only audit log; masked phone numbers.
 
-**What changes on the diagrams.** Network zones (public, private, payment) on the deployment diagram, a firewall box, a separate payment service container, an audit log store.
+**What changes on the diagrams.** Network zones (public, private, payment) on the deployment diagram, a firewall box, a separate payment service container, an audit log store. (The ideal architecture later merged payments into the trip service and put the whole trip service in the payment zone instead, see [ADR-0010](adr/0010-ideal-trip-and-dispatch-services.md).)
 
 ### AC-7 Recoverability
 
@@ -155,7 +155,7 @@ A characteristic that is left out is not ignored: it gets a baseline, and we acc
 
 | Characteristic | What we do anyway (baseline) | Consequence we accept |
 |---|---|---|
-| **AC-4 Scalability and elasticity** | Capacity is sized for the 5× peak; the stateless backend can scale out on CPU. PostgreSQL and Redis have a single primary each and scale only vertically | Growing beyond ≈ 500 orders per minute or adding a second large city is an **extraction project** (separate matching and real-time services, see the [path to the ideal architecture](starting/README.md#path-to-the-ideal-architecture)), not "add two more instances". A sudden spike above 5× — for example, when a long night-time air-raid alert ends — slows matching down instead of being absorbed |
+| **AC-4 Scalability and elasticity** | Capacity is sized for the 5× peak; the stateless backend can scale out on CPU. PostgreSQL and Redis have a single primary each and scale only vertically | Growing beyond ≈ 500 orders per minute or adding a second large city is an **extraction project** (separate dispatch and real-time services, see the [path to the ideal architecture](starting/README.md#path-to-the-ideal-architecture)), not "add two more instances". A sudden spike above 5× — for example, when a long night-time air-raid alert ends — slows matching down instead of being absorbed |
 | **AC-5 Data integrity** | PostgreSQL transactions, the trip state machine, idempotent payments (they come for free with AC-2) | There is **no immutable money ledger**. Driver balances and commissions are calculated from payment rows; if a bug corrupts them, the history cannot be replayed, and finance reconciles manually against the provider's reports |
 | **AC-6 Security and privacy** | TLS, short-lived tokens, rate limits, provider tokens instead of card numbers, two-factor authentication in the admin panel, databases in a private network | The payments module runs **in the same process** as every other module. A remote code execution bug in any module exposes the payment provider's API keys, which allow refunds. The "separate network zone" from NFR-12 exists only in the ideal architecture. A security review and penetration test become a separate project before scaling to more cities |
 | **AC-7 Recoverability** | Point-in-time recovery, daily snapshots copied to a second EU region | Zone failures are covered by AC-1, but **a whole-region outage** means rebuilding the environment from infrastructure code and restoring from backup in another region: RTO is **several hours**, not 1 h. NFR-10 holds only for zone and instance failures |
@@ -224,7 +224,7 @@ Before, the starting architecture said *what* runs (a modular monolith, PostgreS
 | D5 | **API layer checks idempotency keys**; payments module charges with the trip ID as the idempotency key | Starting C3 | AC-2, AC-5 | A retried request after a reconnect must not complete a trip or charge a card twice |
 | D6 | **New location module**: positions go from the API layer to the location module and on to Redis only; the matching module receives offer answers, not positions | Starting C3 | AC-3 | Before, positions went into the matching module and it was unclear where they were stored. Now it is explicit that the hot path never touches PostgreSQL |
 | D7 | **Maps client** labelled with route cache and straight-line fallback; Redis labelled with route cache and live position channel | Starting C2, C3 | AC-2, AC-3 | UP-22 and NFR-3 depend on the cache |
-| — | Ideal C1–C3 and requirements diagrams: **no change** | — | — | The ideal architecture already separates real-time, matching and payment services and uses Kafka as a durable event log. When the trips module is extracted, the outbox moves with it and feeds Kafka instead of Redis (noted in ADR-0006) |
+| — | Ideal C1–C3 and requirements diagrams: **no change** | — | — | The ideal architecture already separates real-time, matching and payment services and uses Kafka as a durable event log. When the trips module is extracted, the outbox moves with it and feeds Kafka instead of Redis (noted in ADR-0006). The ideal service boundaries were changed later by the [seam analysis](seams.md#8-what-changed-in-the-c4-model) |
 
 ### ADRs
 

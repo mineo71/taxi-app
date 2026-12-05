@@ -42,16 +42,15 @@ Every container of the ideal architecture and what happens to it at the start:
 | Admin panel | React | **Kept** — React (TypeScript) | Same language as the backend; mature table and dashboard libraries |
 | API Gateway | Node.js | **Merged** into the backend: auth guard, rate limiting and routing as middleware behind a managed load balancer | One deployable less. Clients still know a single address (`api.<domain>`), so a dedicated gateway can be added later without app updates ([ADR-0004](../adr/0004-api-gateway-single-entry-point.md)) |
 | Real-time service | Node.js, WebSocket | **Merged** into the backend as a WebSocket gateway (Socket.IO) | 1,500 average / 7,500 peak connections ([NFR design load](../../requirements/non-functional.md)) fit into two Node.js instances |
-| Order service | Node.js | **Module** of the backend — trips module | Core logic stays isolated as a module |
-| Driver matching service | Go | **Module** of the backend — matching module, in TypeScript | 10–50 orders per minute do not need Go. The heavy part — nearest-driver search — is done by Redis |
-| Payment service | Node.js | **Module** of the backend — payments module | Card data never reaches us anyway (provider tokens, NFR-12), so a separate service gives little extra isolation |
+| Trip service | Node.js | **Modules** of the backend — trips and payments modules | Core logic stays isolated as modules. Trips and payments change together ([seams](../seams.md#2-the-ticket-table)), so they stay in one deployable in both versions |
+| Dispatch service | Go | **Modules** of the backend — matching and location modules, in TypeScript | 10–50 orders per minute do not need Go. The heavy part — nearest-driver search — is done by Redis. These two modules are the first seam ([ADR-0009](../adr/0009-keep-backend-unsplit-dispatch-first-seam.md)) |
 | Notification service | Node.js | **Background worker** — same codebase, separate process, 2 instances | Sending push and SMS must not slow down API requests. Also relays the outbox ([ADR-0006](../adr/0006-idempotent-actions-offline-queue-and-outbox.md)) |
 | PostgreSQL | PostgreSQL | **Kept** — managed PostgreSQL | Needs a real relational database (see below) |
 | Redis | Redis | **Kept** — managed Redis, used for more jobs | Needs Redis (see below) |
 | Kafka | Kafka | **Removed** — replaced by a job queue in Redis (BullMQ) | A Kafka cluster is expensive to run and operate; at 10 orders per minute a Redis queue with retries is enough |
 | gRPC between services | Protobuf | **Removed** — in-process calls between modules | There is no network between modules |
 
-Result: **12 containers → 7**, **5 languages → 3**, **3 data stores → 2**.
+Result: **11 containers → 7**, **5 languages → 3**, **3 data stores → 2**.
 
 ## What still needs specific technology
 
@@ -110,7 +109,7 @@ Module boundaries match the ideal services, so moving to the ideal architecture 
 
 | Trigger | Step |
 |---|---|
-| More than ≈ 20,000 concurrent WebSocket connections, or WebSocket load affects API latency (NFR-3) | Extract the WebSocket gateway into a separate real-time service |
-| Matching p95 approaches 5 s (NFR-1) or load exceeds ≈ 500 orders per minute | Extract the matching module into a separate service; rewrite in Go if it becomes CPU-bound |
+| Profiling shows position processing pushes API p95 above 300 ms (NFR-3), matching p95 approaches 5 s (NFR-1) or load exceeds ≈ 500 orders per minute, or a second team takes over drivers and dispatch | Extract the matching and location modules **together** into the dispatch service; rewrite it in Go if it becomes CPU-bound ([ADR-0009](../adr/0009-keep-backend-unsplit-dispatch-first-seam.md)) |
+| More than ≈ 20,000 concurrent WebSocket connections, or profiling shows socket count and memory as the cause of API latency (NFR-3) | Extract the WebSocket gateway into a separate real-time service that holds connections and owns no data |
 | Three or more independent consumers of trip events, or a need to replay events | Replace the Redis job queue with Kafka |
-| Several teams work on the backend, or the number of client types grows | Split modules into services and introduce a dedicated API Gateway |
+| Several teams work on the backend, or the number of client types grows | Introduce a dedicated API Gateway. What remains of the backend — auth, trips, pricing, payments, admin — becomes the trip service; it is **not** split further ([ADR-0010](../adr/0010-ideal-trip-and-dispatch-services.md)) |

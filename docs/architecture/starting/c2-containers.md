@@ -1,6 +1,6 @@
 # C2 — Container diagram: Taxi ordering system (starting)
 
-Seven containers instead of twelve: three client apps, one backend, one background worker and two data stores. All server-side code is TypeScript. The reasoning for every change is in the [component analysis](README.md#component-analysis).
+Seven containers instead of eleven: three client apps, one backend, one background worker and two data stores. All server-side code is TypeScript. The reasoning for every change is in the [component analysis](README.md#component-analysis).
 
 ![C2 — Container diagram (starting)](diagrams/c2-containers.png)
 
@@ -10,7 +10,7 @@ Seven containers instead of twelve: three client apps, one backend, one backgrou
 
 **Client row — unchanged.** Passenger and driver apps in Flutter ([CON-4](../../requirements/constraints.md), [ADR-0003](../adr/0003-flutter-and-react-clients.md)), sharing Flutter packages. Admin panel in React with TypeScript.
 
-**Backend API.** One NestJS application that replaces the gateway, the real-time service and four services of the ideal architecture. Inside it is split into modules with the same boundaries as the ideal services, see [C3](c3-backend-api.md). It runs as two instances behind a managed load balancer, so clients know one address ([ADR-0004](../adr/0004-api-gateway-single-entry-point.md)).
+**Backend API.** One NestJS application that replaces the gateway, the real-time service and three internal services of the ideal architecture. Inside it is split into modules with the same boundaries as the ideal services, see [C3](c3-backend-api.md). It runs as two instances behind a managed load balancer, so clients know one address ([ADR-0004](../adr/0004-api-gateway-single-entry-point.md)).
 
 **Driver app offline queue.** Actions the driver takes without a network are stored in a local SQLite database and replayed in order with idempotency keys after reconnection ([ADR-0006](../adr/0006-idempotent-actions-offline-queue-and-outbox.md)). SQLite runs inside the app process, so it is part of the driver app container, not a separate one.
 
@@ -36,8 +36,8 @@ How the containers are placed in two availability zones is shown on the [deploym
 
 | | Ideal | Starting |
 |---|---|---|
-| Containers | 12 | 7 |
-| Server-side deployables | 6 (gateway, real-time, 4 services) | 2 (backend, worker) |
+| Containers | 11 | 7 |
+| Server-side deployables | 5 (gateway, real-time, trip, dispatch, notification) | 2 (backend, worker) |
 | Server-side languages | TypeScript, Go | TypeScript |
 | Data stores | PostgreSQL, Redis, Kafka | PostgreSQL, Redis |
 | Communication between services | gRPC + Kafka | In-process calls + Redis job queue |

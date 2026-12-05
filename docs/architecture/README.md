@@ -5,7 +5,7 @@ The architecture is described in two versions:
 | Version | What it is | Folder |
 |---|---|---|
 | **Starting** | What we launch the MVP with: a modular monolith in TypeScript, PostgreSQL and Redis. Fits the budget, timeline and team constraints | [starting/](starting/README.md) |
-| **Ideal** | The target state for high load and several teams: separate services, Go, Kafka, gRPC, a dedicated gateway | [ideal/](ideal/README.md) |
+| **Ideal** | The target state for high load and several teams: trip, dispatch and notification services, Go, Kafka, gRPC, a dedicated gateway | [ideal/](ideal/README.md) |
 
 Both implement the same [requirements](../requirements/functional.md). The starting architecture is built so that its modules can be extracted into the ideal services one by one ([path to the ideal architecture](starting/README.md#path-to-the-ideal-architecture)).
 
@@ -13,8 +13,9 @@ Both implement the same [requirements](../requirements/functional.md). The start
 
 | | Starting | Ideal |
 |---|---|---|
-| Containers | 7 | 12 |
-| Server-side deployables | 2: backend API, background worker | 6: gateway, real-time, order, matching, payment, notification |
+| Shape | Modular monolith ([ADR-0008](adr/0008-modular-monolith-shape.md)) | Five services along the seams ([ADR-0010](adr/0010-ideal-trip-and-dispatch-services.md)) |
+| Containers | 7 | 11 |
+| Server-side deployables | 2: backend API, background worker | 5: gateway, real-time, trip, dispatch, notification |
 | Languages | Dart, TypeScript, SQL | Dart, TypeScript, Go, SQL, Protobuf |
 | Data stores | PostgreSQL, Redis | PostgreSQL, Redis, Kafka |
 | Communication inside the backend | In-process calls, Redis job queue | gRPC, Kafka events |
@@ -25,6 +26,10 @@ Both implement the same [requirements](../requirements/functional.md). The start
 
 The three characteristics the architecture is optimised for — availability, fault tolerance and performance — the consequences of leaving out the others, quality attribute scenarios and the resulting changes are in [characteristics.md](characteristics.md).
 
+## Shape and seams
+
+Which shape the starting backend has, which of the three tests it fails and why that is acceptable: [ADR-0008](adr/0008-modular-monolith-shape.md). Where the line would go if we split it — a ticket table, data owners and the one seam worth cutting (Dispatch and Core) — and why we do not cut it yet: [seams.md](seams.md), [ADR-0009](adr/0009-keep-backend-unsplit-dispatch-first-seam.md). The same analysis changed the service boundaries of the ideal architecture: [ADR-0010](adr/0010-ideal-trip-and-dispatch-services.md).
+
 ## C4 model
 
 Both versions are described with the **C4 model**: four levels of detail, from the outside view down to the internal structure. Each level zooms into **one** element of the previous level, like zooming in on a map. Each level serves its own audience, so one detailed diagram cannot replace four different ones.
@@ -33,7 +38,7 @@ Both versions are described with the **C4 model**: four levels of detail, from t
 |---|---|---|---|---|
 | C1 — System Context | The system as a single box, its users and external services. No technologies | Client, business | [C1](starting/c1-system-context.md) | [C1](ideal/c1-system-context.md) |
 | C2 — Containers | Separately running apps, services and data stores, each with its technology | Architect, whole team | [C2](starting/c2-containers.md) | [C2](ideal/c2-containers.md) |
-| C3 — Components | Internals of the container with the core business logic | Developers | [C3: backend API](starting/c3-backend-api.md) | [C3: order service](ideal/c3-order-service.md) |
+| C3 — Components | Internals of the container with the core business logic | Developers | [C3: backend API](starting/c3-backend-api.md) | [C3: trip service](ideal/c3-trip-service.md) |
 | C4 — Code | Classes and methods of a component | — | Not drawn: code changes daily and the diagram would go stale faster than it could be updated | |
 | Deployment | Zones, instances, replicas and failover in production | Architect, operations | [Deployment](starting/deployment.md) | — |
 

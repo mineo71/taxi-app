@@ -78,7 +78,7 @@ Performance and scalability targets apply to the following load (one city, Kyiv)
 
 | ID | Metric | Target | Conditions and measurement |
 |---|---|---|---|
-| NFR-24 | Code and delivery quality | Unit test coverage of business logic (order service, pricing) ≥ 80%. E2E tests for 5 critical flows: login, order, trip, payment, cancellation. CI ≤ 15 min. Rollback of a failed release ≤ 15 min | CI and coverage reports on every pull request |
+| NFR-24 | Code and delivery quality | Unit test coverage of business logic (trip lifecycle, pricing) ≥ 80%. E2E tests for 5 critical flows: login, order, trip, payment, cancellation. CI ≤ 15 min. Rollback of a failed release ≤ 15 min | CI and coverage reports on every pull request |
 | NFR-25 | Observability | 100% of requests carry a trace ID. Logs kept 14 days hot, 90 days archived. Alert on NFR-1, NFR-3, NFR-7 violations within ≤ 5 min | "Golden signals" dashboard: latency, traffic, errors, saturation |
 | NFR-26 | Staged rollout | Every new feature is behind a feature flag. Rollout 5% → 25% → 100% of users with automatic rollback if the crash rate grows by more than 0.5 pp | Phased release in the App Store, staged rollout in Google Play |
 
@@ -96,6 +96,9 @@ NFR-9 and NFR-10 deserve special attention: power outages and overloaded mobile 
 | NFR-7, NFR-10 | [ADR-0005](../architecture/adr/0005-two-availability-zones-with-failover.md) Two availability zones with automatic failover |
 | NFR-8, NFR-9 | [ADR-0006](../architecture/adr/0006-idempotent-actions-offline-queue-and-outbox.md) Idempotent actions, offline queue and transactional outbox |
 | NFR-1, NFR-2, NFR-3 | [ADR-0007](../architecture/adr/0007-driver-positions-in-redis-only.md) Driver positions only in Redis |
+| NFR-7, NFR-24, NFR-26 | [ADR-0008](../architecture/adr/0008-modular-monolith-shape.md) Starting backend as a modular monolith |
+| NFR-1, NFR-3 | [ADR-0009](../architecture/adr/0009-keep-backend-unsplit-dispatch-first-seam.md) Keep the backend in one piece; Dispatch is the first seam |
+| NFR-12 | [ADR-0010](../architecture/adr/0010-ideal-trip-and-dispatch-services.md) Ideal architecture — trip and dispatch services (the payment network zone wraps the trip service) |
 
 Which of these requirements drive the architecture, and which were deliberately given lower priority, is analysed in [architecture characteristics](../architecture/characteristics.md).
 
