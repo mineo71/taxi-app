@@ -20,6 +20,7 @@ taxi-app/
     ├── requirements/   actors, functional and non-functional requirements, unhappy paths, constraints, success metrics
     ├── project/        budget
     ├── architecture/   characteristics, C4 model (C1–C3), deployment, ADRs
+    ├── kata/           architecture kata answers (Voltline CNOP, microservices)
     └── glossary.md
 ```
 
@@ -39,6 +40,7 @@ taxi-app/
 | Architecture characteristics and quality scenarios | [docs/architecture/characteristics.md](docs/architecture/characteristics.md) |
 | Architecture decision records | [docs/architecture/adr/README.md](docs/architecture/adr/README.md) |
 | Glossary | [docs/glossary.md](docs/glossary.md) |
+| Architecture kata: Voltline CNOP, microservices | [docs/kata/voltline-microservices/README.md](docs/kata/voltline-microservices/README.md) |
 
 All diagrams are drawn in draw.io: the editable `.drawio` sources and their PNG exports live in the `diagrams/` folders next to the documents.
 
